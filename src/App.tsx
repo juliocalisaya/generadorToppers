@@ -15,6 +15,7 @@ import {
   getFontCandidateUrls,
   toFontSlug,
 } from './engine/fontsDatabase';
+import { decodeDesignFromUrl, encodeDesignToUrl } from './engine/shareConfig';
 import type { FontOption, TopperBuildResult, TopperParams } from './engine/types';
 
 const INITIAL_FONTS: FontOption[] = FONTS_DATABASE.map((item) => ({
@@ -55,17 +56,35 @@ function sanitizeFilename(name: string): string {
   );
 }
 
+const VALID_FONT_IDS = new Set(INITIAL_FONTS.map((f) => f.id));
+
 export function App() {
-  const [params, setParams] = useState<TopperParams>(DEFAULT_PARAMS);
+  const [initialShared] = useState(() =>
+    decodeDesignFromUrl(window.location.search, DEFAULT_PARAMS, VALID_FONT_IDS)
+  );
+
+  const [params, setParams] = useState<TopperParams>(
+    initialShared?.params ?? DEFAULT_PARAMS
+  );
   const [fonts, setFonts] = useState<FontOption[]>(INITIAL_FONTS);
-  const [selectedFontId, setSelectedFontId] = useState<string>('pacifico');
-  const [previewColor, setPreviewColor] = useState<string>('#f59e0b');
-  const [fondoColor, setFondoColor] = useState<string>('#27272a');
+  const [selectedFontId, setSelectedFontId] = useState<string>(
+    initialShared?.fontId ?? 'pacifico'
+  );
+  const [previewColor, setPreviewColor] = useState<string>(
+    initialShared?.textColor ?? '#f59e0b'
+  );
+  const [fondoColor, setFondoColor] = useState<string>(
+    initialShared?.fondoColor ?? '#27272a'
+  );
 
   const fontCacheRef = useRef<Map<string, opentype.Font>>(new Map());
   const [activeFont, setActiveFont] = useState<opentype.Font | null>(null);
   const [isLoadingFont, setIsLoadingFont] = useState<boolean>(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(
+    initialShared?.customFontMissing
+      ? 'El diseño compartido usaba una fuente personalizada; se cargó Pacifico por defecto.'
+      : null
+  );
   const [buildResult, setBuildResult] = useState<TopperBuildResult | null>(null);
 
   // Load selected font
@@ -217,6 +236,24 @@ function disposeBuildResult(res: TopperBuildResult | null) {
     saveAs(zipBlob, `${baseName}.zip`);
   }, [buildResult, fonts, params, selectedFontId, previewColor, fondoColor]);
 
+  const handleCopyShareLink = useCallback(async (): Promise<boolean> => {
+    const shareUrl = encodeDesignToUrl({
+      v: 1,
+      params,
+      fontId: selectedFontId,
+      textColor: previewColor,
+      fondoColor,
+    });
+    window.history.replaceState(null, '', shareUrl);
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      return true;
+    } catch {
+      window.prompt('Copiá este enlace para compartir tu diseño:', shareUrl);
+      return true;
+    }
+  }, [params, selectedFontId, previewColor, fondoColor]);
+
   return (
     <div className="h-screen w-screen flex flex-col lg:flex-row bg-zinc-950 text-zinc-100 overflow-hidden">
       <TopperControls
@@ -233,6 +270,7 @@ function disposeBuildResult(res: TopperBuildResult | null) {
         metrics={buildResult?.metrics ?? null}
         onDownload3mf={handleDownload3mf}
         onDownloadZip={handleDownloadZip}
+        onCopyShareLink={handleCopyShareLink}
         canExport={Boolean(buildResult)}
       />
       <TopperViewer3D

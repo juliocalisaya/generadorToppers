@@ -1,10 +1,12 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
   Download,
   FileArchive,
   Link2,
   Search,
+  Share2,
   Sparkles,
   Type,
   Upload,
@@ -32,6 +34,7 @@ interface TopperControlsProps {
   metrics: TopperMetrics | null;
   onDownload3mf: () => void;
   onDownloadZip: () => void;
+  onCopyShareLink: () => Promise<boolean>;
   canExport: boolean;
 }
 
@@ -97,11 +100,21 @@ export const TopperControls: React.FC<TopperControlsProps> = ({
   metrics,
   onDownload3mf,
   onDownloadZip,
+  onCopyShareLink,
   canExport,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [fontSearch, setFontSearch] = useState('');
   const [fontCategory, setFontCategory] = useState<'all' | FontCategory | 'custom'>('all');
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const handleShareClick = async () => {
+    const ok = await onCopyShareLink();
+    if (ok) {
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2500);
+    }
+  };
 
   const filteredFonts = useMemo(() => {
     const q = fontSearch.trim().toLowerCase();
@@ -582,25 +595,48 @@ export const TopperControls: React.FC<TopperControlsProps> = ({
       </div>
 
       {/* Footer Export Actions */}
-      <div className="p-4 border-t border-zinc-800 bg-zinc-950/60 flex gap-2">
+      <div className="p-4 border-t border-zinc-800 bg-zinc-950/60 space-y-2">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={!canExport}
+            onClick={onDownload3mf}
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:pointer-events-none text-zinc-950 font-semibold text-sm transition-colors cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            Descargar Topper (.3mf)
+          </button>
+          <button
+            type="button"
+            disabled={!canExport}
+            onClick={onDownloadZip}
+            title="Descargar 3MF + ficha técnica en ZIP"
+            className="px-3 py-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:pointer-events-none text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <FileArchive className="w-4 h-4" />
+            .zip
+          </button>
+        </div>
         <button
           type="button"
-          disabled={!canExport}
-          onClick={onDownload3mf}
-          className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:pointer-events-none text-zinc-950 font-semibold text-sm transition-colors cursor-pointer"
+          onClick={handleShareClick}
+          className={`w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+            linkCopied
+              ? 'bg-emerald-950/70 border-emerald-600/60 text-emerald-300'
+              : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-zinc-300'
+          }`}
         >
-          <Download className="w-4 h-4" />
-          Descargar Topper (.3mf)
-        </button>
-        <button
-          type="button"
-          disabled={!canExport}
-          onClick={onDownloadZip}
-          title="Descargar 3MF + ficha técnica en ZIP"
-          className="px-3 py-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:pointer-events-none text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-        >
-          <FileArchive className="w-4 h-4" />
-          .zip
+          {linkCopied ? (
+            <>
+              <Check className="w-3.5 h-3.5" />
+              ¡Link del diseño copiado!
+            </>
+          ) : (
+            <>
+              <Share2 className="w-3.5 h-3.5 text-amber-400" />
+              Compartir diseño (Copiar link)
+            </>
+          )}
         </button>
       </div>
     </aside>
