@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/toppercontrols.tsx","./src/components/topperviewer3d.tsx","./src/engine/fontsdatabase.ts","./src/engine/topperengine.ts","./src/engine/types.ts"],"version":"5.6.3"}
